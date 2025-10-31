@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>DumbBank</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 40px; }
+      .card { max-width: 420px; border: 1px solid #ddd; border-radius: 12px; padding: 16px; }
+      .row { display: flex; gap: 8px; margin-bottom: 8px; }
+      input, button { padding: 10px; font-size: 14px; }
+      input { flex: 1; border: 1px solid #ccc; border-radius: 8px; }
+      button { border: 0; border-radius: 8px; cursor: pointer; }
+      .primary { background: #2563eb; color: white; }
+      .success { background: #16a34a; color: white; }
+      .muted { color: #666; font-size: 12px; }
+      .error { color: #b91c1c; margin-top: 8px; }
+      .balance { font-size: 18px; margin: 12px 0; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+    </style>
+    <script>
+      // Change this if needed. Keep it super basic.
+      const API_BASE_URL = 'http://localhost:8080/dumbbank/api/v1';
+
+      async function getBalance() {
+        const id = document.getElementById('accountId').value.trim();
+        const out = document.getElementById('output');
+        const err = document.getElementById('error');
+        err.textContent = '';
+        out.textContent = '...';
+
+        if (!id) { out.textContent = ''; err.textContent = 'Please enter an account ID.'; return; }
+
+        try {
+          const res = await fetch(`${API_BASE_URL}/${encodeURIComponent(id)}`);
+          if (!res.ok) throw new Error(`GET failed (${res.status})`);
+          const data = await res.json(); // expecting a number (BigDecimal serialized)
+          out.textContent = String(data);
+        } catch (e) {
+          out.textContent = '';
+          err.textContent = e.message;
+        }
+      }
+
+      async function patchBalance() {
+        const id = document.getElementById('accountId').value.trim();
+        const amt = document.getElementById('amount').value.trim();
+        const out = document.getElementById('output');
+        const err = document.getElementById('error');
+        err.textContent = '';
+        out.textContent = '...';
+
+        if (!id || !amt) { out.textContent = ''; err.textContent = 'Enter both ID and amount.'; return; }
+
+        try {
+          const body = {
+            id: Number(id),
+            // Send as string to preserve decimal precision for BigDecimal
+            amount: String(amt)
+          };
+          const res = await fetch(`${API_BASE_URL}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          if (!res.ok) throw new Error(`PATCH failed (${res.status})`);
+          const data = await res.json(); // expecting updated balance (number)
+          out.textContent = String(data);
+        } catch (e) {
+          out.textContent = '';
+          err.textContent = e.message;
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class="card">
+      <h1>🏦 DumbBank</h1>
+
+      <div class="row">
+        <input id="accountId" type="number" placeholder="Account ID" />
+        <button class="primary" onclick="getBalance()">Get</button>
+      </div>
+
+      <div class="row">
+        <input id="amount" type="text" placeholder="Amount (e.g. 12.34)" />
+        <button class="success" onclick="patchBalance()">Patch</button>
+      </div>
+
+      <div class="balance">Current Balance: <span id="output" class="mono"></span></div>
+      <div id="error" class="error"></div>
+      <p class="muted">Endpoints used: GET <span class="mono">/dumbbank/api/v1/{id}</span>, PATCH <span class="mono">/dumbbank/api/v1</span></p>
+    </div>
+  </body>
+</html>
