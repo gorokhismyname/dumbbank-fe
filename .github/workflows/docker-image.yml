@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      IMAGE_NAME: ${{ secrets.DOCKERHUB_USERNAME }}/dumbbank-fe
+      IMAGE_NAME: ${{ secrets.DOCKERHUB_USERNAME }}/dumbbankfe
       IMAGE_TAG: latest
 
     steps:
